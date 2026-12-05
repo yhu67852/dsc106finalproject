@@ -6,9 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>
-      How does global warming affect different parts of the world differently?
-    </title>
+    <title>How does global warming affect our world differently?</title>
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
@@ -323,6 +321,108 @@
           font-size: 30px;
         }
         .step[data-i="0"] .body p {
+          font-size: 16px;
+        }
+      }
+
+      .step[data-i="0"] .sm {
+        margin-top: 10px;
+      }
+      .sg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 14px 0 12px;
+      }
+      .sg button {
+        font: inherit;
+        text-align: left;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px 12px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sg button b {
+        font-size: 15px;
+      }
+      .sg button span {
+        font-size: 12.5px;
+        color: var(--mute);
+      }
+      .sg button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .sg button[aria-pressed="true"] span {
+        color: var(--bg);
+        opacity: 0.8;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .ex {
+        font:
+          600 17px/1 "IBM Plex Sans",
+          system-ui,
+          sans-serif;
+        background: var(--acc);
+        color: #fff;
+        border: 0;
+        border-radius: 6px;
+        padding: 13px 26px;
+        cursor: pointer;
+      }
+      .un {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+      }
+      .un button,
+      .rr button {
+        font: inherit;
+        font-size: 12.5px;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 3px 9px;
+        cursor: pointer;
+      }
+      .un button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .rr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 6px;
+      }
+      .rr button:hover {
+        border-color: var(--acc);
+      }
+      button:focus-visible {
+        outline: 2px solid #3b8ed0;
+        outline-offset: 2px;
+      }
+      @media (max-width: 820px) {
+        .sg button {
+          padding: 8px 10px;
+        }
+        .sg button b {
+          font-size: 14px;
+        }
+        .ex {
+          padding: 12px 20px;
           font-size: 16px;
         }
       }
@@ -254591,7 +254691,8 @@
         HL = [],
         SEL = null,
         mvd = 0,
-        UF = false;
+        UF = false,
+        SCN = 3;
       const src = (l) => (l == "heat" ? DATA.vars.tasmax : DATA.vars[l]);
       const has = (l) => !!src(l) && !!src(l).mean[0][0][0];
       const lay = (l) =>
@@ -255080,8 +255181,9 @@
         cx.lineJoin = "round";
         cx.stroke(COASTP);
         HL.forEach((a) => {
-          if (!REG[a]) return;
-          const hp = new Path2D(REG[a].d);
+          const dd = a == "ARC" ? "M0,20L360,20" : REG[a] && REG[a].d;
+          if (!dd) return;
+          const hp = new Path2D(dd);
           cx.strokeStyle = "rgba(6,14,22,.95)";
           cx.lineWidth = 12 / S;
           cx.stroke(hp);
@@ -255144,7 +255246,7 @@
           `<span class="num">${Math.abs(cvt(x, l)).toFixed(LAY[l].k)}${uu(l)}</span>`;
       const SKIPR = new Set(["EAN", "WAN"]);
       function priority() {
-        const sc = 3,
+        const sc = SCN,
           dc = 7,
           hl = lay("heat"),
           keep = (x) => !SKIPR.has(x.a),
@@ -255166,6 +255268,8 @@
         S.forEach((x) => (sm[x.a] = x.v));
         P.forEach((x) => (pm[x.a] = x.v));
         regs(hl, 0, dc).forEach((x) => (cut[x.a] = x.v));
+        const hv = {};
+        regs(hl, HI(), dc).forEach((x) => (hv[x.a] = x.v));
         return H.map((x) => {
           const fl = [];
           if (x.v >= th) fl.push("heat");
@@ -255178,7 +255282,7 @@
             heat: x.v,
             soil: sm[x.a],
             rain: pm[x.a],
-            avoid: x.v - cut[x.a],
+            avoid: hv[x.a] - cut[x.a],
             fl,
           };
         }).sort((p, q) => q.fl.length - p.fl.length || q.heat - p.heat);
@@ -255193,27 +255297,38 @@
           a.length < 2
             ? a.join("")
             : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
-      // the story follows ONE region: the top-ranked one (most hazards at once, then hottest)
-      const FOCUS = null; // set to a region code such as "SAM" to follow a different region; null = top-ranked region
+      // the story follows two fixed regions: Northern South America (NSA) and the Arctic (north of 70N)
+      const SL = [
+          "Strong cuts",
+          "Middle road",
+          "Rising emissions",
+          "Very high emissions",
+        ],
+        SNm = (i) => SN[DATA.scenarios[i]],
+        SX = (i) => SL[i].toLowerCase() + " (" + SNm(i) + ")",
+        HI = () => (SCN == 0 ? 3 : SCN);
+      const NSA = "NSA",
+        ARCL = (la) => la >= 70;
       let _P = null;
       const PR = () => _P || (_P = priority()),
-        FR = () => (FOCUS && PR().find((x) => x.a == FOCUS)) || PR()[0],
-        HLF = () => [FR().a],
-        CF = () => cen(FR().a),
+        FR = () => PR().find((x) => x.a == NSA) || PR()[0],
         CN = (x) =>
           x.c
             .split(", ")
             .map((c) => c.replace(" (part)", ""))
             .join(", ");
+      const cNSA = () => cen(NSA),
+        cARC = () => [82, 0];
       const rg = (l, s) => {
-        const x = regs(l, s == null ? 3 : s, 7).find((y) => y.a == FR().a);
+        const x = regs(l, s == null ? SCN : s, 7).find((y) => y.a == NSA);
         return x ? x.v : null;
       };
+      const HR = () => regs(lay("heat"), SCN, 7).sort((p, q) => q.v - p.v);
       const HW = () =>
         DATA.vars.tasmax && DATA.vars.tasmax.kind == "daily"
           ? "The hottest day of the year"
           : lay("heat") == "heat"
-            ? "Daytime highs in the hottest month"
+            ? "The hottest month’s typical daytime high"
             : "Average temperature";
       const MET = (x) => {
         const l = lay("heat");
@@ -255233,143 +255348,176 @@
         if (!e) return;
         const x = SEL && PR().find((y) => y.a == SEL);
         e.innerHTML = x
-          ? `<b>${x.n}</b> <span class="bd">${HZ(x.fl.length)}</span><span class="sm">${CN(x)}</span><span class="sm">${MET(x)}. Cuts avoid ${FA(x.avoid, lay("heat"))}.</span>`
+          ? `<b>${x.n}</b> <span class="bd">${HZ(x.fl.length)}</span><span class="sm">${CN(x)}</span><span class="sm">${MET(x)}. Strong cuts avoid ${FA(x.avoid, lay("heat"))}.</span>`
           : `<span class="sm">Click a region on the globe.</span>`;
       }
+      function pick(a, fly) {
+        SEL = a;
+        HL = [a];
+        if (fly) {
+          const c = cen(a);
+          if (mode == "3d") {
+            tgt = flyQ(c[0], c[1]);
+            spin = false;
+            zf = 1.28;
+          } else {
+            fx = (-c[1] / 360) * 4;
+            fy = (-c[0] / 180) * 2;
+            zf = 2.2;
+          }
+        }
+        paint();
+        profile();
+      }
+      const mk = (o) => Object.assign({ d: 7 }, o);
       const STEPS = [
-        {
-          tag: "",
-          h: "How does global warming affect different parts of the world differently?",
+        mk({
+          tag: "CLIMATE STORY",
+          h: "How does global warming affect our world differently?",
           l: "heat",
-          s: 3,
-          d: 7,
-          z: 1.1,
-          hl: HLF,
-          fly: CF,
+          spin: 1,
+          hl: () => [],
           p: () =>
-            `<p>Follow one region, <b>${FR().n}</b>, to the 2090s on a high-emissions path (${SN.ssp585}). Then explore the rest yourself.</p><p class="sm">Includes ${CN(FR())}.</p><div class="cue">Scroll ↓</div>`,
-        },
-        {
+            `<p>Choose an emissions scenario and follow two regions, <b>Northern South America</b> and <b>the Arctic</b>, to the 2090s. Then explore the rest yourself.</p><div class="sg" role="group" aria-label="Emissions scenario">${DATA.scenarios.map((s, i) => `<button type="button" data-sc="${i}" aria-pressed="${i == SCN}"><b>${SL[i]}</b><span>${SN[s]}</span></button>`).join("")}</div><div class="row"><button type="button" class="ex" id="ex">Explore ↓</button><span class="un" role="group" aria-label="Temperature unit"><button type="button" data-u="c" aria-pressed="${!UF}">°C</button><button type="button" data-u="f" aria-pressed="${UF}">°F</button></span></div><p class="sm">Includes Brazil, Venezuela, Colombia, Guyana. Arctic = north of 70°N.</p>`,
+        }),
+        mk({
           tag: "AND",
           h: "The extremes grow, not just the average",
           l: "heat",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          hl: () => [NSA],
+          fly: cNSA,
           p: () => {
             const l = lay("heat");
-            return `<p>${HW()} rise ${F(rg(l), l)} here.</p>`;
+            return `<p>${HW()} rises ${FA(gm(l, SCN, 7), l)} globally by the 2090s under ${SX(SCN)}, but ${FA(rg(l), l)} in Northern South America.</p>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "AND",
           h: "Rain shifts",
           l: "pr",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          hl: () => [NSA],
+          fly: cNSA,
           p: () => {
-            const v = rg("pr");
-            return `<p>Rainfall ${v < 0 ? "falls" : "rises"} ${FA(v, "pr")} on average.</p>`;
+            const R = regs("pr", SCN, 7),
+              w = R.filter((x) => x.v > 0).length,
+              v = rg("pr");
+            return `<p>${w} of ${R.length} land regions get wetter on average, ${v < 0 ? "but" : "and"} Northern South America gets ${v < 0 ? "drier" : "wetter"}, by ${FA(v, "pr")}.</p>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "AND",
-          h: "Soil dries",
+          h: "Farmland feels it first",
           l: "mrsos",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          hl: () => [NSA],
+          fly: cNSA,
           p: () => {
-            const v = rg("mrsos");
-            return `<p>Topsoil moisture ${v < 0 ? "drops" : "rises"} ${FA(v, "mrsos")}${v < 0 ? ", raising drought risk for crops" : ""}.</p>`;
+            const R = regs("mrsos", SCN, 7),
+              n = R.filter((x) => x.v < 0).length,
+              v = rg("mrsos");
+            return `<p>Surface soil moisture falls in ${n} of ${R.length} regions. In Northern South America it ${v < 0 ? "drops" : "rises"} by ${FA(v, "mrsos")}${v < 0 ? ", raising drought pressure on crops" : ""}.</p><p class="sm">A rough proxy for drought pressure, not a crop model.</p>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "AND",
-          h: "Seas rise, ice melts",
-          l: has("zos") ? "zos" : "siconc",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          h: "The ice goes",
+          l: "siconc",
+          z: 1.15,
+          hl: () => ["ARC"],
+          fly: cARC,
+          p: () => {
+            const n = gm("siconc", SCN, 7, ARCL);
+            return `<p>Arctic sea-ice cover shrinks by <span class="num">${Math.abs(n).toFixed(0)} percentage points</span> on average by the 2090s under ${SX(SCN)}.</p><p class="sm">Share of the ocean north of 70°N that is covered by ice.</p>`;
+          },
+        }),
+        mk({
+          tag: "AND",
+          h: "The sea does not rise evenly",
+          l: "zos",
+          z: 1.15,
+          hl: () => ["ARC"],
+          fly: cARC,
           p: () => {
             const z = DATA.vars.zostoga,
-              n = gm("siconc", 3, 7, (la) => la > 66);
-            return `<p>${z ? `Worldwide, sea level rises ${FA(z.mean[3][7], "zos")} from thermal expansion alone. ` : ""}Arctic sea ice falls <span class="num">${Math.abs(n).toFixed(0)} percentage points</span>.</p>`;
+              a = gm("zos", SCN, 7, ARCL);
+            return `<p>${z ? `Global sea level rises ${FA(z.mean[SCN][7], "zos")} from ocean warming alone, but ` : ""}the Arctic’s sits <span class="num">${Math.abs(a).toFixed(2)} m</span> ${a >= 0 ? "above" : "below"} that average, shaped by currents and where the heat goes.</p>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "BUT",
-          h: "…not equally",
+          h: "…it is not shared equally",
           l: "heat",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          spin: 1,
+          hl: () =>
+            HR()
+              .slice(0, 4)
+              .map((x) => x.a),
           p: () => {
             const l = lay("heat"),
-              v = rg(l),
-              g = gm(l, 3, 7);
-            return `<p>${FR().n} heats <span class="num">${(v / g).toFixed(1)}×</span> the world average: ${F(v, l)} against ${F(g, l)}.</p>`;
+              R = HR(),
+              T = R.slice(0, 4),
+              k = R.findIndex((x) => x.a == NSA) + 1;
+            return `<p>Under ${SX(SCN)}, the fastest-changing regions are:</p><ul class="tl">${T.map((x) => `<li><b>${x.n}</b> ${F(x.v, l)}</li>`).join("")}</ul>${T.some((x) => x.a == NSA) ? "" : `<p class="sm">Northern South America ranks ${k} of ${R.length}.</p>`}`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "THEREFORE",
-          h: "Why this region first",
+          h: "Emissions choices change the outcome",
           l: "heat",
-          s: 3,
-          d: 7,
           toggle: 1,
-          hl: HLF,
-          fly: CF,
+          hl: () => [NSA, "ARC"],
+          fly: cNSA,
           p: () => {
             const l = lay("heat"),
-              v = rg(l),
-              c = rg(l, 0),
-              fl = FR().fl.map((k) => LB[k]);
-            return `<p>It ranks among the worst-hit land regions for ${JA(fl)}. Strong cuts (${SN.ssp126}) hold the heat rise to ${F(c, l)} instead of ${F(v, l)}.</p><p class="sm">The globe is flipping between the two paths.</p>`;
+              H = HI(),
+              g = gm(l, H, 7) - gm(l, 0, 7),
+              x = FR(),
+              tl = lay("tas"),
+              ar = gm(tl, H, 7, ARCL) - gm(tl, 0, 7, ARCL),
+              fl = x.fl.map((k) => LB[k]);
+            return `<p>The globe flips between ${SNm(0)} and ${SNm(H)}. Strong cuts avoid about <span class="num">${Math.abs(cvt(g, l)).toFixed(1)}${uu(l)}</span> of warming globally.</p><ul class="tl"><li><b>Northern South America:</b> ${FA(x.avoid, l)} less extreme heat${fl.length >= 2 ? `, and it is among the worst-hit regions for ${JA(fl)}` : ""}.</li><li><b>The Arctic:</b> ${FA(ar, tl)} less average warming.</li></ul>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "THEREFORE",
           h: "What can be done",
           l: "heat",
-          s: 3,
-          d: 7,
-          hl: HLF,
-          fly: CF,
+          hl: () => [NSA],
+          fly: cNSA,
           p: () => {
-            const x = FR(),
-              l = lay("heat"),
-              f = x.fl;
-            return (
-              `<ul class="tl"><li><b>Cut emissions:</b> avoids ${FA(x.avoid, l)} of heat here.</li>` +
-              (f.includes("heat")
-                ? `<li><b>Prepare for heat:</b> warnings, cooling, safer work hours.</li>`
-                : "") +
-              (f.includes("soil") || f.includes("rain")
-                ? `<li><b>Protect water and food:</b> drought-tolerant crops, efficient irrigation.</li>`
-                : "") +
-              `</ul><p class="sm">Policy options, not model output.</p>`
-            );
+            const l = lay("heat"),
+              g = gm(l, 3, 7) - gm(l, 0, 7),
+              lo = {};
+            regs(l, 0, 7).forEach((x) => (lo[x.a] = x.v));
+            const top = regs(l, 3, 7)
+                .map((x) => ({ n: x.n, v: x.v - lo[x.a] }))
+                .sort((p, q) => q.v - p.v)
+                .slice(0, 3)
+                .map((x) => x.n),
+              hot = HR()
+                .slice(0, 2)
+                .map((x) => x.n),
+              dry = PR()
+                .filter((x) => x.fl.includes("soil"))
+                .sort((p, q) => p.soil - q.soil)
+                .slice(0, 2)
+                .map((x) => x.n);
+            return `<ul class="tl"><li><b>Cut emissions:</b> going from ${SNm(3)} to ${SNm(0)} avoids ${FA(g, l)} of warming globally, and the most in ${JA(top)}.</li><li><b>Prepare for heat:</b> cooling access and safer working hours, starting in ${JA(hot)}.</li><li><b>Protect water and food:</b> drought-tolerant crops, efficient irrigation and soil-moisture monitoring${dry.length ? `, starting in ${JA(dry)}` : ""}.</li></ul><p class="sm">Policy options, not model output.</p>`;
           },
-        },
-        {
+        }),
+        mk({
           tag: "YOUR TURN",
           h: "Now explore the rest",
           l: "heat",
-          s: 3,
-          d: 7,
           spin: 1,
           explore: 1,
           hl: () => (SEL ? [SEL] : []),
-          p: () =>
-            `<p>Use the controls, then click any region to see how it compares. Which others stand out?</p><div id="prof" class="prof"></div>`,
-        },
+          p: () => {
+            const o = PR()
+              .filter((x) => x.a != NSA && x.fl.length >= 2)
+              .slice(0, 4);
+            return `<p>Use the controls, then click any region to see how it compares.</p>${o.length ? `<p class="sm">Regions with several hazards at once under ${SX(SCN)}:</p><div class="rr">${o.map((x) => `<button type="button" data-r="${x.a}">${x.n}</button>`).join("")}</div>` : ""}<div id="prof" class="prof"></div>`;
+          },
+        }),
       ];
       let act = -1,
         tog = null;
@@ -255401,7 +255549,7 @@
         act = i;
         const s = STEPS[i];
         clearInterval(tog);
-        st = { l: s.l, s: s.s, d: s.d };
+        st = { l: s.l, s: SCN, d: 7 };
         try {
           HL = s.hl ? s.hl() : [];
         } catch (e) {
@@ -255412,7 +255560,7 @@
         if (s.explore) profile();
         if (s.toggle)
           tog = setInterval(() => {
-            st.s = st.s == 3 ? 0 : 3;
+            st.s = st.s == HI() ? 0 : HI();
             paint();
           }, 2800);
         document
@@ -255436,11 +255584,7 @@
           const b = document.createElement("button");
           b.textContent = SN[s];
           b.dataset.i = i;
-          b.onclick = () => {
-            clearInterval(tog);
-            st.s = i;
-            paint();
-          };
+          b.onclick = () => setScn(i);
           $("sc").appendChild(b);
         });
         $("ls").innerHTML = Object.keys(LAY)
@@ -255513,17 +255657,52 @@
             e.preventDefault();
           }
         });
-        const su = (f) => {
+        const su = (window.SU = (f) => {
           UF = f;
           $("uc").setAttribute("aria-pressed", String(!f));
           $("uf").setAttribute("aria-pressed", String(f));
           fill();
           profile();
           paint();
-        };
+        });
         $("uc").onclick = () => su(false);
         $("uf").onclick = () => su(true);
       }
+      function setScn(i) {
+        clearInterval(tog);
+        SCN = i;
+        _P = null;
+        fill();
+        const a = Math.max(act, 0);
+        act = -1;
+        go(a);
+      }
+      function startStory() {
+        document.documentElement.style.overflow = "";
+        const e = document.querySelector('.step[data-i="1"]');
+        if (e && e.scrollIntoView)
+          e.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function storyClicks() {
+        $("story").addEventListener("click", (e) => {
+          const t = e.target.closest && e.target.closest("button");
+          if (!t) return;
+          let q = null;
+          if (t.dataset.sc != null) {
+            setScn(+t.dataset.sc);
+            q = '[data-sc="' + t.dataset.sc + '"]';
+          } else if (t.dataset.u) {
+            window.SU(t.dataset.u == "f");
+            q = '[data-u="' + t.dataset.u + '"]';
+          } else if (t.id == "ex") startStory();
+          else if (t.dataset.r) pick(t.dataset.r, true);
+          if (q) {
+            const n = document.querySelector(q);
+            if (n) n.focus();
+          }
+        });
+      }
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
       prep();
       controls();
       hudInit();
@@ -255531,8 +255710,11 @@
       fill();
       initGL();
       watch();
+      storyClicks();
       paint();
       go(0);
+      document.documentElement.style.overflow = "hidden";
+      window.scrollTo(0, 0);
     </script>
   </body>
 </html>
